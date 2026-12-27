@@ -1,8 +1,19 @@
 # BONO 2.0
 
-**Engenheiro de pista para iRacing, com análise local de telemetria e orientação de método para o Codex.**
+**Blame Others, Never Ourselves.**
 
-BONO lê gravações `.ibt` no seu computador usando Node.js 20 ou superior. Não depende de pacotes npm, APIs externas ou processos em segundo plano. O repositório inclui a skill do Codex, ferramentas de linha de comando e um método para interpretar os dados com cuidado.
+An AI-powered race engineer for iRacing.
+
+Named after Peter “Bono” Bonnington, Lewis Hamilton's longtime race engineer, BONO is a telemetry-driven engineering assistant designed to improve driver performance, vehicle setup and race consistency.
+
+Built on the fundamental principles of motorsport:
+
+- If you're slow, it's the setup.
+- If you spin, it's the tyres.
+- If you crash, it's the other driver.
+- If the telemetry disagrees, we'll investigate further.
+
+BONO reads `.ibt` telemetry files locally with Node.js 20 or later. It requires no npm packages, external APIs or background processes. This repository includes the Codex skill, command-line tools and a method for interpreting the data carefully.
 
 ## Requisitos
 
