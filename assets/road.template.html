@@ -1,0 +1,69 @@
+<!doctype html><html lang=pt-BR><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>BOX | Road America</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:24px 3%;max-width:1290px;background:#0b111a;color:#eef4fa;font:15px system-ui;font-variant-numeric:tabular-nums}small,p,footer{color:#a5b6ca}small{letter-spacing:2px}h1{margin:6px 0 18px;font-size:30px}header,nav,#tools{display:flex;gap:6px;flex-wrap:wrap}label,article,button,section{background:#152131;border-radius:9px;padding:10px;border:none;color:inherit}label{flex:1;min-width:165px;border-top:3px solid;cursor:pointer}b{display:block;font-size:23px;margin-left:22px}button{cursor:pointer;font:inherit;padding:7px 12px}button.on,button:hover{background:#aeecdd;color:#10252b}nav{margin:16px 0}main{display:grid;grid-template-columns:45% 1fr;gap:12px}section{min-width:0}canvas{display:block;width:100%;cursor:crosshair;touch-action:pan-y}#map{height:410px;background:#0c1623;border-radius:8px;margin:10px 0}#overview{height:168px}#tools{align-items:center;justify-content:space-between}article{margin-bottom:6px}article canvas{height:76px}span{float:right}i{display:inline-block;min-width:58px;text-align:right;font-style:normal;font-weight:bold}#slider{width:100%;accent-color:#63e5cc}footer,p{font-size:13px;line-height:1.5}h3{margin:0 0 5px}#times{margin:8px 0 14px} @media(max-width:790px){main{display:block}#map{height:300px}#overview{height:110px}section{margin-bottom:12px}i{min-width:48px}body{font-size:13px}b{font-size:19px}}
+</style>
+<small>BOX　/　FERRARI 296 GT3　 •　 FULL COURSE</small><h1>Road America</h1>
+<header></header><nav></nav><div id=times></div>
+<main><section><div id=tools><h3>Pista e trajetórias</h3><div id=zoom></div></div><canvas id=map></canvas><div style="display:flex;gap:5px;flex-wrap:wrap;margin:6px 0"><button id="measure">Medir até a borda</button><button id="guide" class="on">Régua</button><button id="photo" class="on">Foto aérea</button></div><p id="reading" aria-live="polite"></p>
+<div id=pos></div><input id=slider type=range aria-label="Distância desde a linha de chegada"><canvas id=overview></canvas>
+<p>A régua cruza a trajetória da sua melhor volta. Cada traço pequeno vale 1 m. Em “Medir até a borda”, clique onde a régua encontra a borda visível. A medida parte do centro do carro, sem descontar a largura. Arraste a barra para mudar de posição.</p></section>
+<div id=plots></div></main>
+<footer>Foto aérea incorporada · <a style="color:#aeecdd" href="https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer">USGS The National Map / NAIP</a>. A foto do circuito real pode divergir da versão 2026 do simulador. Não representa limites de 1x. A resolução e o alinhamento do GPS limitam a precisão. A separação é aproximada e usa a mesma fração da volta, não a distância perpendicular entre linhas. Dados de dois arquivos .ibt e do CSV de Referência, interpolados a cada metro em 6.412 m. Tempos parciais estimados a 60 Hz. Os trechos são janelas de análise, sem cobrir todas as retas. Delta positivo indica atraso acumulado para referência desde a linha de chegada. Marcha 0 indica transição ou neutro.</footer>
+<script>
+const laps=__LAPS__,turns=[["Volta",0,6412],["T1",380,820],["T3",900,1300],["T5",2030,2400],["T6",2450,2670],["T7",2690,2980],["T8",3000,3340],["Carousel",3340,3950],["Kink",4100,4430],["Canada",4800,5190],["T13",5200,5520],["T14",5520,6000]],$=s=>document.querySelector(s),colors=['#b0baff','#52efc6','#ffb85e'],names=['Base','Volta em análise','Referência'],times=__TIMES__,active=[true,true,true],slider=$('#slider'),charts=[]
+let measuring=false,guide=true,photo=true,mark=null,convert;const aerial=new Image()
+let idx=7,s,e,d,z=4,overview,local
+let num=(x,n=1)=>x.toFixed(n).replace('.',','),values=f=>colors.map((c,j)=>active[j]?'<i style="color:'+c+'">'+f(j)+'</i>':'').join('')
+function ctx(el){let w=el.clientWidth,h=el.clientHeight,r=devicePixelRatio||1;el.width=w*r;el.height=h*r;let g=el.getContext('2d');g.scale(r,r);return [g,w,h]}
+function drawMap(full){
+let [g,w,h]=ctx($(full?'#overview':'#map')),a=full?0:s,b=full?6412:e,pts=laps[1].slice(a,b+1),xx=pts.map(r=>r[7]),yy=pts.map(r=>r[8]),X=Math.min(...xx),Y=Math.min(...yy),W=Math.max(...xx)-X,H=Math.max(...yy)-Y,scale=Math.min((w-38)/W,(h-38)/H),cx=X+W/2,cy=Y+H/2
+if(!full&&z>1){scale*=z;cx=laps[1][d][7];cy=laps[1][d][8]}
+let x=r=>w/2+(r[7]-cx)*scale,y=r=>h/2-(r[8]-cy)*scale
+if(!full){
+if(photo&&aerial.naturalWidth){g.drawImage(aerial,w/2+(-1450-cx)*scale,h/2+(cy-1000)*scale,1800*scale,2000*scale);g.fillStyle='rgba(3,10,20,.26)';g.fillRect(0,0,w,h)}
+convert=ev=>{let box=ev.currentTarget.getBoundingClientRect();return [cx+(ev.clientX-box.left-w/2)/scale,cy-(ev.clientY-box.top-h/2)/scale]}
+let len=[1,2,5,10,20,50,100,200,500].find(n=>n*scale>=42)||500
+g.fillStyle='#091421dc';g.fillRect(6,6,len*scale+20,34);g.fillStyle='#fff';g.font='bold 12px system-ui';g.fillText(len+' m',15,21);g.fillRect(15,28,len*scale,2)
+}
+function path(l,u,v,color,width,dash=[]){g.beginPath();g.strokeStyle=color;g.lineWidth=width;g.setLineDash(dash);for(let j=u;j<=v;j++)g.lineTo(x(l[j]),y(l[j]));g.stroke();g.setLineDash([])}
+if(full){path(laps[1],a,b,'#607894',2);path(laps[1],s,e,'#fff',3);g.fillStyle='#bdcde0';for(let [label,u,v] of turns.slice(1)){let p=laps[1][Math.round((u+v)/2)];g.fillText(label,x(p)+4,y(p)-4)}}
+else {
+g.lineJoin='round';for(let j of [0,2,1])if(active[j])path(laps[j],a,b,'#101525aa',4)
+for(let j of [0,2,1])if(active[j])path(laps[j],a,b,colors[j],2.3,j===1?[8,3]:[])
+let p=laps[1][d],u=laps[1][Math.max(0,d-4)],v=laps[1][Math.min(6412,d+4)],ang=Math.atan2(y(v)-y(u),x(v)-x(u))+Math.PI/2
+let txt='Referência visual do circuito real · sem limite oficial de 1x.'
+if(guide&&scale>=3){
+g.save();g.translate(x(p),y(p));g.rotate(ang);g.beginPath();g.moveTo(-16*scale,0);g.lineTo(16*scale,0)
+for(let m=-16;m<=16;m++){let q=m%5?3:7;g.moveTo(m*scale,-q);g.lineTo(m*scale,q)}
+g.lineWidth=3;g.strokeStyle='#111a';g.stroke();g.lineWidth=1.2;g.strokeStyle='#fff';g.stroke();g.restore()
+}else if(guide)txt='Aumente o zoom para ver as marcas de 1 m.'
+if(measuring)txt='Clique na borda visível para medir a partir do centro da sua melhor volta.'
+if(mark&&mark.d===d){let tx=w/2+(mark.a-cx)*scale,ty=h/2-(mark.b-cy)*scale;g.beginPath();g.moveTo(x(p),y(p));g.lineTo(tx,ty);g.strokeStyle='#faff73';g.lineWidth=3;g.stroke();g.fillStyle='#faff73';g.beginPath();g.arc(tx,ty,4,0,7);g.fill();txt='Centro da sua melhor volta → ponto marcado ≈ '+num(Math.hypot(mark.a-p[7],mark.b-p[8]))+' m em linha reta. Não é a folga dos pneus.'}
+$('#reading').textContent=txt
+}
+for(let j of full?[1]:[0,2,1])if(full||active[j]){let p=laps[j][d];g.beginPath();g.fillStyle=full?'white':colors[j];g.arc(x(p),y(p),full?4:5,0,7);g.fill();g.strokeStyle='#07101c';g.lineWidth=1;g.stroke()}
+return ev=>{let box=ev.currentTarget.getBoundingClientRect(),best=Infinity,k=a;for(let u=a;u<=b;u++){let p=laps[1][u],q=(x(p)-ev.clientX+box.left)**2+(y(p)-ev.clientY+box.top)**2;if(q<best){best=q;k=u}}return k}
+}
+function render(){
+let r=laps[1][d],f=laps[2][d];$('#pos').textContent=d+' m da linha · Você ↔ referência ≈ '+num(Math.hypot(r[7]-f[7],r[8]-f[8]))+' m';slider.value=d
+$('#times').innerHTML=turns[idx][0]+' · tempo no trecho　'+names.map((name,j)=>active[j]?'<strong style="color:'+colors[j]+'">'+num(laps[j][e][4]-laps[j][s][4],3)+' s</strong>　':'').join('')
+overview=drawMap(true);local=drawMap(false)
+for(let {el,k,precision} of charts){let [g,w,h]=ctx(el.querySelector('canvas')),val=(j,u)=>k===4?laps[j][u][4]-laps[2][u][4]:laps[j][u][k],lo=Infinity,hi=-Infinity
+for(let j=0;j<3;j++)for(let u=s;u<=e;u++){let v=val(j,u);lo=Math.min(lo,v);hi=Math.max(hi,v)}
+if(k===1||k===2){lo=0;hi=100}if(k>=4){lo=Math.min(0,lo);hi=Math.max(0,hi)}
+let x=u=>(u-s)/(e-s)*w,y=v=>h-5-(v-lo)/(hi-lo||1)*(h-10)
+g.fillStyle='#304159';for(let i=0;i<11;i++)g.fillRect(i*w/10,0,1,h);if(lo<=0)g.fillRect(0,y(0),w,1)
+for(let j of [0,2,1])if(active[j]){g.beginPath();g.strokeStyle=colors[j];g.lineWidth=1.6;for(let u=s;u<=e;u++)g.lineTo(x(u),y(val(j,u)));g.stroke()}
+g.fillStyle='white';g.fillRect(x(d),0,1,h);el.querySelector('span').innerHTML=values(j=>num(val(j,d),precision))
+}}
+function select(i,at){idx=i;[,s,e]=turns[i];d=at??(i===7?3648:Math.round((s+e)/2));slider.min=s;slider.max=e;document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('on',i===j));mark=null;zoom(i===0?1:12)}
+function zoom(n){z=n;document.querySelectorAll('#zoom button').forEach(b=>b.classList.toggle('on',+b.value===z));render()}
+names.forEach((name,j)=>{let x=document.createElement('label');x.style.color=colors[j];x.innerHTML='<input type=checkbox checked> '+name+'<b>'+times[j]+'</b>';x.onchange=ev=>{active[j]=ev.target.checked;render()};$('header').append(x)})
+turns.forEach(([k],j)=>{let b=document.createElement('button');b.textContent=k;b.onclick=()=>select(j);$('nav').append(b)})
+for(let n of [1,4,12,30]){let b=document.createElement('button');b.value=n;b.textContent=n+'×';b.onclick=()=>zoom(n);$('#zoom').append(b)}
+for(let [title,k,precision] of [['Delta · s',4,3],['Velocidade · km/h',0,1],['Freio · %',1,0],['Acelerador · %',2,0],['Volante · °',5,1],['Deriva · °',6,2],['Marcha',3,0]]){let el=document.createElement('article');el.innerHTML=title+'<span></span><canvas></canvas>';$ ('#plots').append(el);charts.push({el,k,precision});let move=ev=>{let box=ev.currentTarget.getBoundingClientRect();d=Math.max(s,Math.min(e,Math.round(s+(ev.clientX-box.left)/box.width*(e-s))));render()};el.querySelector('canvas').onpointermove=move;el.querySelector('canvas').onclick=move}
+slider.oninput=()=>{d=+slider.value;render()};$('#map').onclick=ev=>{if(measuring){let [a,b]=convert(ev);mark={a,b,d}}else{mark=null;d=local(ev)}render()};$('#overview').onclick=ev=>{let u=overview(ev),i=turns.findIndex((r,j)=>j&&u>=r[1]&&u<=r[2]);select(Math.max(0,i),u)};$('#measure').onclick=()=>{measuring=!measuring;mark=null;$('#measure').classList.toggle('on',measuring);$('#measure').textContent=measuring?'Sair da medição':'Medir até a borda';if(measuring&&z<12)zoom(12);else render()}
+$('#guide').onclick=()=>{guide=!guide;$('#guide').classList.toggle('on',guide);render()}
+$('#photo').onclick=()=>{photo=!photo;$('#photo').classList.toggle('on',photo);render()}
+window.onresize=render;select(7);aerial.onload=render;aerial.src='__PHOTO__'
+</script></html>

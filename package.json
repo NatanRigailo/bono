@@ -1,0 +1,8 @@
+{
+  "name": "bono-iracing",
+  "version": "2.0.0",
+  "private": true,
+  "type": "commonjs",
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node tests/stint.js" }
+}

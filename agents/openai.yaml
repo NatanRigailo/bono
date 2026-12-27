@@ -1,0 +1,4 @@
+interface:
+  display_name: "BONO"
+  short_description: "Engenheiro de pista e telemetria para iRacing"
+  default_prompt: "Use $bono para analisar meu último treino de iRacing e indicar onde posso ganhar tempo."
