@@ -13,13 +13,13 @@ Built on the fundamental principles of motorsport:
 - If you crash, it's the other driver.
 - If the telemetry disagrees, we'll investigate further.
 
-BONO reads `.ibt` telemetry files locally with Node.js 20 or later. It requires no npm packages, external APIs or background processes. This repository includes the Codex skill, command-line tools and a method for interpreting the data carefully.
+BONO reads `.ibt` telemetry files locally with Node.js 20 or later. It requires no npm packages, external APIs or background processes. This repository includes shared instructions for Codex and Claude Code, command-line tools and a method for interpreting the data carefully.
 
 ## Requirements
 
 - Node.js 20 or later
 - iRacing `.ibt` telemetry files
-- Codex, if you want to use the included skill
+- Optional for coaching: a coding assistant with local file and terminal access
 
 ## Getting started
 
@@ -53,9 +53,17 @@ The commands below are arguments to `node scripts/bono.js`.
 
 The lap number is optional for `csv` and `panel`. Use output filenames that do not already exist. CSV and panel load the session into memory, so `brief` and `detail` are better suited to long sessions.
 
-## Codex skill
+## Using an assistant
 
-`SKILL.md` contains BONO's instructions for Codex. To install it manually, make this folder available as `~/.codex/skills/bono` in the environment where Codex runs. Separate WSL and Windows installations do not sync automatically.
+The CLI runs independently. For coaching, start your assistant in the repository root from the shell where you set `BONO_TELEMETRY`. In WSL, use the mounted Windows directory shown above. The assistant uses its own account and usage limits. BONO makes no model API calls.
+
+- **Claude Code** — Run `claude`, then enter `/bono analise meu último treino`. The project command under `.claude/skills/bono/` loads the root instructions on demand. `CLAUDE.md` imports the short project guide.
+- **Codex** — Open this repository and say “BONO, vamos treinar”. The project guide in `AGENTS.md` directs the assistant to the same instructions.
+- **Other assistants** — Ask the assistant to read the root `SKILL.md` and follow it from this folder. It needs permission to run Node and read the selected telemetry.
+
+### Optional Codex installation outside this repository
+
+`SKILL.md` contains BONO's shared instructions. To install it manually, make this folder available as `~/.codex/skills/bono` in the environment where Codex runs. Separate WSL and Windows installations do not sync automatically.
 
 ## Local data and privacy
 

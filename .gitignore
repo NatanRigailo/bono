@@ -20,3 +20,5 @@ private/
 telemetry/
 node_modules/
 !scripts/ghost.html
+.claude/settings.local.json
+CLAUDE.local.md

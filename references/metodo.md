@@ -2,9 +2,9 @@
 
 ## Contrato de operação
 
-- Funcionar com o Codex que o piloto já usa. Sem API de IA ou telemetria, chaves, compras, créditos extras, assinaturas, upload, servidores ou bibliotecas pagas. Trabalhar offline nos arquivos locais. Não conectar ao Garage61. Aceitar exportações locais autorizadas.
+- Usar o assistente já disponível ao piloto. Sem API de IA ou telemetria, chaves, compras, créditos extras, assinaturas, upload, servidores ou bibliotecas pagas. Trabalhar offline nos arquivos locais. Não conectar ao Garage61. Aceitar exportações locais autorizadas.
 - Processar amostras, históricos, métricas e gráficos por código local. Não enviar dados brutos para o contexto. Começar por um resumo compacto e só inspecionar a janela relevante se houver dúvida. Evitar carregar relatórios antigos, gráficos ou sessões inteiras no chat.
-- Planejar sessões de três horas ou mais sem conversa contínua. O iRacing grava e os cálculos locais independem do modelo. Consultar o Codex nas paradas e ao final, por iniciativa do piloto. Se o limite do plano acabar, o leitor local continua funcionando por comando. Não prometer resposta automática, rádio, voz nem monitoramento ao vivo.
+- Planejar sessões de três horas ou mais sem conversa contínua. O iRacing grava e os cálculos locais independem do modelo. Consultar o assistente nas paradas e ao final, por iniciativa do piloto. Se o limite do plano acabar, o leitor local continua funcionando por comando. Não prometer resposta automática, rádio, voz nem monitoramento ao vivo.
 - A meta de 500 a 1.500 tokens por relatório é um teto de planejamento, sem mínimo. Preferir menos. O uso total do plano também depende de histórico, ferramentas, instruções e respostas. Não prometer cota nem custo exato.
 
 ## Decisão a cada parada
