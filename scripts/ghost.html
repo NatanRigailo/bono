@@ -1,0 +1,129 @@
+<!doctype html><html lang=pt-BR><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>BONO · Replay</title>
+<style>
+*{box-sizing:border-box}body{background:#0a111b;color:#ebf2fc;font:14px system-ui;font-variant-numeric:tabular-nums;max-width:1400px;margin:auto;padding:22px 3%}h1{margin:5px 0 15px;font-size:26px}small,footer,p{color:#a6b8cf;line-height:1.5}small{letter-spacing:2px}header,nav,.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}header label,section,article,button,select{border:0;border-radius:9px;color:inherit;background:#162335;padding:10px}header label{flex:1;min-width:170px;border-top:3px solid;cursor:pointer}b{float:right}button,select{font:inherit;cursor:pointer;padding:8px 11px}button:hover,button.on,#play{background:#79eed0;color:#07151a}button:disabled{opacity:.45}nav{margin:12px 0}main{display:grid;grid-template-columns:51% 1fr;gap:12px}section{min-width:0;align-self:start}article{margin-bottom:6px}section button,section select{background:#24364b}canvas{width:100%;display:block;cursor:crosshair;touch-action:pan-y}#map{height:420px;background:#0c1521;margin:9px 0;border-radius:6px}#overview{height:143px}article canvas{height:76px}#slider{width:100%;accent-color:#56e2c6}i{font-style:normal;display:inline-block;min-width:60px;text-align:right}#info{padding:12px 0;min-height:44px;font-size:15px}#gap{font-weight:700}#pos{margin:7px 0}#hint{margin:6px 0}#timer{margin-left:auto}footer{padding:8px}#tips{margin:6px 0;color:#c4d6ed}button:focus-visible{outline:2px solid white}@media(max-width:820px){main{display:block}section{margin-bottom:10px}#map{height:320px}#overview{height:105px}body{font-size:13px}i{min-width:47px}}
+
+.sync{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:44px;font-weight:600}
+.sync #ghost{appearance:none;width:46px;height:26px;flex:none;margin:0;border:0;padding:3px;border-radius:20px;background:#566274;cursor:pointer;transition:background .16s}
+.sync #ghost:before{content:"";display:block;background:white;width:20px;height:20px;border-radius:50%;transition:transform .16s}
+.sync #ghost:checked{background:#47e4aa}
+.sync #ghost:checked:before{transform:translateX(20px);background:#10382e}
+.sync #ghost:focus-visible{outline:2px solid white;outline-offset:3px}
+#syncText{font-size:12px;color:#b4c5d6;font-weight:400}
+</style>
+<small>BONO　/　TELEMETRIA　 •　 REPLAY</small><h1></h1><header></header><nav></nav>
+<div class=row><label class="sync"><input type="checkbox" role="switch" id="ghost" checked>Fantasma <span id="syncText"></span></label><span id=timer></span></div>
+<div id=info></div>
+<main><section><div class=row id=controls><button id=play>▶ Reproduzir</button><button id=reset title="Voltar ao início">↺ Início</button><select id=rate aria-label="Velocidade de reprodução"><option value=".25">0,25×</option><option value=".5" selected>0,5×</option><option value="1">1×</option><option value="2">2×</option></select></div>
+<canvas id=map></canvas><input type=range id=slider aria-label="Posição da reprodução" min=0 step=0.001>
+<div id=pos></div><div id=gap></div><div class=row id=tools><button id=guide class=on>Régua</button><button id=measure>Medir</button><button id=photo class=on>Foto aérea</button></div><p id=hint></p><canvas id=overview></canvas><p id=tips></p></section><div id=plots></div></main>
+<footer>Δ positivo indica atraso para a última volta da legenda. No modo fantasma, cada carro segue o próprio relógio. O gráfico de delta compara tempos na mesma distância, mesmo nesse modo. Os marcadores param ao concluir o trecho. Clique nos gráficos ou arraste a barra para navegar. Espaço inicia ou pausa. Setas avançam ou recuam. A régua marca metros a partir do centro do carro. Os dados GPS são aproximados e não definem limites de 1x. <span id=credit></span></footer>
+<script>
+const cfg=/*TELEMETRY*/
+const {laps,turns,names}=cfg,$=s=>document.querySelector(s),N=laps.length,L=laps[0].length-1,me=N-2,ref=N-1,colors=['#b1bafa','#56f2cc','#ffb45e'].slice(3-N),active=laps.map(()=>true)
+const fmt=(x,p=2)=>x.toFixed(p).replace('.',','),clock=t=>Math.floor(t/60)+':'+(t%60).toFixed(3).padStart(6,'0'),slider=$('#slider'),charts=[]
+let mode=true,solo=false,idx=0,s=0,e=L,z=1,t=0,end=0,playing=false,last=0,frame=0,guide=true,measure=false,photo=!!cfg.photo,marked,view,overview,series
+const starts=j=>solo?laps[j][s][4]:0
+function between(w,d,k){let m=Math.floor(d),r=w[m],q=w[Math.min(m+1,L)];return k===3?r[k]:r[k]+(d-m)*(q[k]-r[k])}
+function locate(w,time){
+ if(time<=0)return 0
+ if(time>=w[L][4])return L
+ let a=0,b=L;while(b-a>1){let m=(a+b)>>1;if(w[m][4]<=time)a=m;else b=m}
+ return a+(time-w[a][4])/(w[b][4]-w[a][4])
+}
+function at(j,u){let v=locate(laps[j],u+starts(j));return solo?Math.min(e,v):v}
+function cursor(j,u){return mode?at(j,u):at(me,u)}
+function delta(j,d){return between(laps[j],d,4)-starts(j)-between(laps[ref],d,4)+starts(ref)}
+function point(j,d){return [between(laps[j],d,7),between(laps[j],d,8)]}
+const pic=new Image()
+function context(el){let w=el.clientWidth,h=el.clientHeight,r=Math.min(devicePixelRatio||1,2),g=el.getContext('2d')
+if(el.width!==Math.round(w*r)||el.height!==Math.round(h*r)){el.width=Math.round(w*r);el.height=Math.round(h*r)}
+g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);return {w,h,g}}
+function map(full,ds){
+ const {w,h,g}=context($(full?'#overview':'#map')),a=full?0:s,b=full?L:e
+ let [cx,cy,dx,dy]=full?bounds(0,L):box,scale=Math.min((w-50)/dx,(h-45)/dy)
+ const cars=ds.map((d,j)=>point(j,d)),visible=cars.filter((p,j)=>active[j])
+ if(!full&&z>1){scale*=z;[cx,cy]=cars[me]}
+ if(!full&&mode&&visible.length){let xs=visible.map(p=>p[0]),ys=visible.map(p=>p[1])
+ if(z>1){cx=(Math.min(...xs)+Math.max(...xs))/2;cy=(Math.min(...ys)+Math.max(...ys))/2}
+ for(let [x,y] of visible)scale=Math.min(scale,(w/2-24)/Math.max(.1,Math.abs(x-cx)),(h/2-24)/Math.max(.1,Math.abs(y-cy)))}
+ const X=x=>w/2+(x-cx)*scale,Y=y=>h/2-(y-cy)*scale
+ if(!full&&photo&&pic.naturalWidth){g.drawImage(pic,X(-1450),Y(1000),1800*scale,2000*scale);g.fillStyle='#07132155';g.fillRect(0,0,w,h)}
+ if(!full){let n=[1,2,5,10,20,50,100,200,500,1000].find(n=>n*scale>38)||1000
+ g.fillStyle='#071321db';g.fillRect(5,5,n*scale+18,32);g.fillStyle='white';g.font='12px system-ui';g.fillText(n+' m',13,20);g.fillRect(13,27,n*scale,2)}
+ let lo=full?0:Math.max(0,Math.floor(Math.min(a,...ds))-40),hi=full?L:Math.min(L,Math.ceil(Math.max(b,...ds))+40)
+ function line(j,start,stop,color,width,dash=[]){g.beginPath();g.setLineDash(dash);g.strokeStyle=color;g.lineWidth=width;let arr=laps[j]
+ for(let u=start;u<=stop;u+=full?4:1)g.lineTo(X(arr[u][7]),Y(arr[u][8]));g.stroke();g.setLineDash([])}
+ if(full){line(me,0,L,'#66849e',2);line(me,s,e,'#e1edff',3);g.fillStyle='#d8e7fc';g.font='10px system-ui'
+ turns.slice(1).forEach(([k,u,v])=>{let p=point(me,(u+v)/2);g.fillText(k,X(p[0])+3,Y(p[1])-4)})}
+ else{
+ if(!photo)line(me,lo,hi,'#263c51',5)
+ for(let j=N-1;j>=0;j--)if(active[j])line(j,lo,hi,'#051020b0',4)
+ for(let j=N-1;j>=0;j--)if(active[j])line(j,lo,hi,colors[j],2,j===me?[7,3]:[])
+ let [x,y]=cars[me],u=point(me,Math.max(0,ds[me]-3)),v=point(me,Math.min(L,ds[me]+3))
+ if(guide&&scale>2){g.save();g.translate(X(x),Y(y));g.rotate(Math.atan2(u[1]-v[1],v[0]-u[0])+Math.PI/2);g.beginPath();g.moveTo(-15*scale,0);g.lineTo(15*scale,0)
+ for(let m=-15;m<=15;m++){let l=m%5?3:6;g.moveTo(m*scale,-l);g.lineTo(m*scale,l)}
+ g.strokeStyle='#08131b';g.lineWidth=3;g.stroke();g.lineWidth=1;g.strokeStyle='white';g.stroke();g.restore()}
+ let hint=mode?'O zoom se ajusta para manter os carros visíveis.':'Clique no mapa para mover os carros ao mesmo ponto da volta.'
+ if(measure)hint='Clique no ponto a medir a partir do seu carro.'
+ if(marked){g.beginPath();g.moveTo(X(x),Y(y));g.lineTo(X(marked[0]),Y(marked[1]));g.strokeStyle='yellow';g.lineWidth=3;g.stroke();hint='Distância ao ponto marcado ≈ '+fmt(Math.hypot(marked[0]-x,marked[1]-y),1)+' m'}
+ $('#hint').textContent=hint}
+ for(let j=N-1;j>=0;j--)if(active[j]){let [x,y]=cars[j];g.fillStyle=colors[j];g.strokeStyle='#081420';g.lineWidth=1.5;g.beginPath();g.arc(X(x),Y(y),full?3.5:6,0,Math.PI*2);g.fill();g.stroke()
+ if(!full&&mode){let p=point(j,Math.min(L,ds[j]+2)),q=point(j,Math.max(0,ds[j]-2));g.save();g.translate(X(x),Y(y));g.rotate(Math.atan2(q[1]-p[1],p[0]-q[0]));g.beginPath();g.moveTo(14,0);g.lineTo(5,5);g.lineTo(5,-5);g.closePath();g.fill();g.stroke();g.restore()}}
+ return ev=>{let rect=ev.currentTarget.getBoundingClientRect(),x=(ev.clientX-rect.left-w/2)/scale+cx,y=cy-(ev.clientY-rect.top-h/2)/scale
+ if(!full&&measure){marked=[x,y];return null}
+ let best=Infinity,k=a;for(let i=a;i<=b;i++){let r=laps[me][i],v=(r[7]-x)**2+(r[8]-y)**2;if(v<best){best=v;k=i}}return k}
+}
+function bounds(a,b){let x=Infinity,y=Infinity,u=-Infinity,v=-Infinity;for(let i=a;i<=b;i++){let r=laps[me][i];x=Math.min(x,r[7]);y=Math.min(y,r[8]);u=Math.max(u,r[7]);v=Math.max(v,r[8])}return [(u+x)/2,(v+y)/2,Math.max(u-x,1),Math.max(v-y,1)]}
+let box,begin
+function value(j,k,u){return k===4?delta(j,cursor(me,u)):between(laps[j],cursor(j,u),k)}
+function prepare(){
+ box=bounds(s,e);begin=laps[me][s][4]-starts(me);end=mode?Math.max(...laps.map((w,j)=>w[e][4]-starts(j))):laps[me][e][4]-starts(me)
+ // A flying lap continues through sector boundaries. Only a local start freezes each car at the sector end.
+ if(!solo&&idx)end=laps[me][e][4]
+ slider.min=begin;slider.max=end
+ $('#ghost').checked=mode;$('#syncText').textContent=mode?'Largada conjunta':'Por distância'
+ $('#info').textContent=turns[idx][0]+'  ·  '+names.map((n,j)=>n+' '+fmt(laps[j][e][4]-laps[j][s][4],3)+' s').join('   /   ')
+ for(let chart of charts){let {k,el}=chart,{w,h}=context(el.querySelector('canvas')),cache=document.createElement('canvas'),r=Math.min(devicePixelRatio||1,2);cache.width=Math.round(w*r);cache.height=Math.round(h*r);let g=cache.getContext('2d');g.scale(r,r);chart.cache=cache
+ let lo=Infinity,hi=-Infinity,n=Math.ceil(w*2),data=laps.map((_,j)=>Array.from({length:n+1},(_,i)=>{let v=value(j,k,begin+i/n*(end-begin));lo=Math.min(lo,v);hi=Math.max(hi,v);return v}))
+ if(k===1||k===2){lo=0;hi=100}if(k>=4){lo=Math.min(0,lo);hi=Math.max(hi,0)}
+ const y=v=>h-5-(h-10)*(v-lo)/(hi-lo||1)
+ g.fillStyle='#304159';for(let i=0;i<11;i++)g.fillRect(w*i/10,0,1,h);if(lo<=0)g.fillRect(0,y(0),w,1)
+ for(let j=N-1;j>=0;j--)if(active[j]){g.beginPath();g.strokeStyle=colors[j];g.lineWidth=1.6;data[j].forEach((v,i)=>g.lineTo(i*w/n,y(v)));g.stroke()}
+ }
+}
+function paint(){
+ t=Math.max(begin,Math.min(end,t));let ds=laps.map((_,j)=>cursor(j,t)),d=ds[me],gap=ds[ref]-d,dt=delta(me,d)
+ view=map(false,ds);overview=map(true,ds);slider.value=t
+ $('#timer').textContent=clock(t)+' / '+clock(end)
+ $('#pos').textContent=names.map((n,j)=>active[j]?n+'  '+fmt(ds[j],1)+' m':'').filter(Boolean).join('  ·  ')
+ let text=mode?(Math.abs(gap)<.05?'Emparelhados':(gap>0?'Referência à frente ':'Você à frente ')+fmt(Math.abs(gap),1)+' m'):'Separação GPS ≈ '+fmt(Math.hypot(...point(me,d).map((x,k)=>x-point(ref,d)[k])),1)+' m'
+ $('#gap').textContent=text+'   ·   Δ '+(dt>0?'+':'')+fmt(dt,3)+' s'+(mode&&ds[ref]>=e&&ds[me]<e&&(solo||!idx)?'   ·   referência chegou':'')
+ for(let {el,k,precision,cache} of charts){let {g,w,h}=context(el.querySelector('canvas'));g.drawImage(cache,0,0,w,h);g.fillStyle='#fff';g.fillRect(Math.min(w-1,w*(t-begin)/(end-begin)),0,1,h)
+ el.querySelector('b').innerHTML=colors.map((c,j)=>active[j]?'<i style="color:'+c+'">'+fmt(value(j,k,t),precision)+'</i>':'').join('')}
+}
+function pause(){playing=false;cancelAnimationFrame(frame);$('#play').textContent='▶ Reproduzir'}
+function tick(now){if(!playing)return;t+=Math.min(.12,(now-last)/1000)*Number($('#rate').value);last=now;paint();if(t>=end)pause();else frame=requestAnimationFrame(tick)}
+function play(){if(playing)return pause();if(t>=end)t=begin;marked=null;measure=false;$('#measure').classList.remove('on');playing=true;last=performance.now();$('#play').textContent='Ⅱ Pausar';frame=requestAnimationFrame(tick)}
+function seek(u){pause();marked=null;t=u;paint()}
+function zoom(n){z=n;document.querySelectorAll('#controls button[value]').forEach(b=>b.classList.toggle('on',+b.value===n));paint()}
+function select(i,u){pause();idx=i;[,s,e]=turns[i];solo=idx>0;marked=null;prepare();t=u==null?begin:laps[me][u][4]-starts(me);document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('on',i===j));zoom(idx?4:1)}
+function switchMode(m){pause();let d=cursor(me,t);mode=m;solo=idx>0;prepare();seek(between(laps[me],d,4)-starts(me))}
+$('#ghost').onchange=()=>switchMode($('#ghost').checked)
+$('#play').onclick=play;$('#reset').onclick=()=>seek(begin);slider.oninput=()=>seek(+slider.value)
+$('#map').onclick=ev=>{let u=view(ev);if(u===null)paint();else seek(laps[me][u][4]-starts(me))}
+$('#overview').onclick=ev=>{let u=overview(ev),j=turns.findIndex((r,i)=>i&&u>=r[1]&&u<=r[2]);select(Math.max(0,j),u)}
+$('#measure').onclick=()=>{pause();marked=null;measure=!measure;$('#measure').classList.toggle('on',measure);zoom(measure?Math.max(12,z):z)}
+$('#guide').onclick=()=>{guide=!guide;$('#guide').classList.toggle('on',guide);paint()}
+$('#photo').hidden=!cfg.photo;$('#photo').onclick=()=>{photo=!photo;$('#photo').classList.toggle('on',photo);paint()}
+$('h1').textContent=cfg.title;document.title='BONO · '+cfg.title
+names.forEach((name,j)=>{let el=document.createElement('label');el.style.color=colors[j];el.innerHTML='<input type=checkbox checked> <span></span><b>'+clock(laps[j][L][4])+'</b>';el.querySelector('span').textContent=name;el.onchange=ev=>{active[j]=ev.target.checked;prepare();paint()};$('header').append(el)})
+turns.forEach(([k],i)=>{let el=document.createElement('button');el.textContent=k;el.onclick=()=>select(i);$('nav').append(el)})
+for(let n of [1,4,12,30]){let b=document.createElement('button');b.value=n;b.textContent=n+'×';b.onclick=()=>zoom(n);$('#controls').append(b)}
+for(let [title,k,precision] of [['Delta · s',4,3],['Velocidade · km/h',0,1],['Freio · %',1,0],['Acelerador · %',2,0],['Volante · °',5,1],['Deriva · °',6,2],['Marcha',3,0]]){let el=document.createElement('article');el.innerHTML=title+'<b></b><canvas></canvas>';$('#plots').append(el);charts.push({el,k,precision})
+ let c=el.querySelector('canvas');c.onpointermove=ev=>{if(!playing&&ev.pointerType==='mouse')c.onclick(ev)};c.onclick=ev=>{let box=c.getBoundingClientRect();seek(begin+(end-begin)*(ev.clientX-box.left)/box.width)}}
+window.onkeydown=ev=>{if(['INPUT','SELECT','BUTTON'].includes(ev.target.tagName))return;if(ev.key===' '){ev.preventDefault();play()}else if(ev.key==='ArrowRight'||ev.key==='ArrowLeft'){ev.preventDefault();seek(t+(ev.key==='ArrowRight'?.1:-.1))}}
+window.onresize=()=>{prepare();paint()};document.onvisibilitychange=()=>{if(document.hidden)pause()}
+$('#tips').textContent='Clique no mapa geral para escolher uma curva. Os gráficos seguem o tempo da sua volta. No modo por distância, os valores são alinhados pelo mesmo metro.'
+if(photo){$('#credit').textContent='Foto aérea da pista real · USGS NAIP.';pic.onload=()=>paint();pic.src=cfg.photo}
+select(0)
+</script></html>

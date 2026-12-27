@@ -78,3 +78,23 @@ npm test
 ```
 
 The test generates a temporary synthetic IBT and checks lap count, moving average and theoretical best lap time. It does not require iRacing or personal files.
+
+## Replay fantasma
+
+Use `node scripts/ghost.js config.json replay.html` para comparar CSVs de voltas completas no mesmo traçado. Caminhos relativos partem da pasta do JSON. Exemplo com tempos ilustrativos em segundos:
+
+~~~json
+{
+  "title": "Paul Ricard GP",
+  "length": 5741,
+  "files": [
+    {"label":"Piloto","path":"piloto.csv","seconds":124.961},
+    {"label":"Referência","path":"referencia.csv","seconds":122.613,"hz":60}
+  ],
+  "turns":[["T1",0,680],["T2",680,1080]]
+}
+~~~
+
+O penúltimo arquivo é o piloto, o último é a referência. Aceita uma terceira volta opcional antes dos dois. Use a distância arredondada em metros e trechos opcionais. Para exportações sem SessionTime informe a frequência confirmada em Hz. Os canais esperados são LapDistPct, Speed, Brake, Throttle, Gear, SteeringWheelAngle, VelocityY, VelocityX, Lat e Lon nos formatos do iRacing. Confira se os arquivos correspondem ao mesmo layout.
+
+Por distância, os carros ocupam a mesma fração da volta. Por tempo, os marcadores seguem relógios sincronizados. O interruptor Fantasma vem ligado e sincroniza a largada no início de cada trecho, mantendo a velocidade de entrada original de cada carro. Desligue para alinhar por distância. A diferença em metros usa progresso na pista. O delta em segundos compara passagens pelo mesmo ponto. A ortofoto só é incluída na geração pelo comando panel com a base privada de Road America.

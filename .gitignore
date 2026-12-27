@@ -19,3 +19,4 @@ outputs/
 private/
 telemetry/
 node_modules/
+!scripts/ghost.html

@@ -7,6 +7,14 @@
 - Planejar sessões de três horas ou mais sem conversa contínua. O iRacing grava e os cálculos locais independem do modelo. Consultar o Codex nas paradas e ao final, por iniciativa do piloto. Se o limite do plano acabar, o leitor local continua funcionando por comando. Não prometer resposta automática, rádio, voz nem monitoramento ao vivo.
 - A meta de 500 a 1.500 tokens por relatório é um teto de planejamento, sem mínimo. Preferir menos. O uso total do plano também depende de histórico, ferramentas, instruções e respostas. Não prometer cota nem custo exato.
 
+## Decisão a cada parada
+
+1. Recupere da conversa a ação combinada, a referência e o critério. Se mudou o traçado, carro ou contexto, reavalie a comparação. Sem histórico, comece com o acerto de corrida atual, uma saída e duas rápidas se houver tempo. Peça ritmo reproduzível e use os trechos limpos para medir a variação.
+2. Escolha uma oportunidade pelo tempo recuperável até a próxima frenagem, repetição da perda, confiança e risco em disputa. Prefira resolver instabilidade recorrente a perseguir um ganho isolado. Se a sensação divergir do relógio, mostre onde a diferença aparece e o que ainda falta medir.
+3. Antes da saída, defina uma ação observável e um critério baseado na referência local. Evite metas arbitrárias de décimos. Exemplo de rádio quando a telemetria indicar alívio precoce do freio — “T5, solte o freio progressivamente enquanto começa a virar. Mantenha o acerto. Vou conferir a sobreposição e o tempo até a freada da T6 nas duas rápidas, sem correção extra na saída.”
+4. Na volta aos boxes, se a ação não apareceu nos comandos, simplifique a instrução. Se apareceu e melhorou além da variação habitual sem custo de estabilidade, mantenha e avance. Se piorou ou trouxe risco, reverta. Se inconclusivo, repita só quando o teste puder mudar a decisão e couber no tempo. Com poucas amostras, declare a incerteza.
+5. Recomende correr quando o ritmo for repetível, o carro estiver previsível e não restar teste prioritário que caiba no tempo. Se o tempo acabar antes disso, indique a opção mais conhecida e o risco pendente. Não declare prontidão sem evidência. Resuma em poucas linhas o resultado, a evidência e a decisão.
+
 ## Trabalho por sessão
 
 Cada sessão é independente. Não criar calendário, metas acumuladas ou tarefas pendentes. Usar o histórico compatível apenas como referência opcional. Se houver tempo só para uma corrida, ir direto à preparação com o acerto conhecido e no máximo duas prioridades de pilotagem, sem exigir voltas extras, testes ou debriefing. Se a corrida já acabou, analisar apenas o que o piloto pediu. Só planejar testes quando houver tempo e interesse.

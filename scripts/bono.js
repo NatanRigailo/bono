@@ -73,8 +73,7 @@ if(!fs.existsSync(base))throw Error('Painel local ausente. Consulte a seção de
 let html=fs.readFileSync(base,'utf8'),lo=html.indexOf('const laps=')+11,hi=html.indexOf(',turns=',lo)
 let data=JSON.parse(html.slice(lo,hi)),j=1,origin=w[0].SessionTime-w[0].m/w[0].Speed
 data[1]=Array.from({length:6413},(_,m)=>{while(j<w.length-1&&w[j].m<m)j++;let a=w[j-1],b=w[j],q=(m-a.m)/(b.m-a.m),val=k=>a[k]+(b[k]-a[k])*q;return [val('kmh'),val('Brake')*100,val('Throttle')*100,q<.5?a.Gear:b.Gear,m===6412?lap.tempo:m===0?0:val('SessionTime')-origin,val('volante'),val('beta'),(val('Lon')+87.98962)*80480,(val('Lat')-43.79789)*111110].map(x=>+x.toFixed(4))})
-let ms=Math.round(lap.tempo*1000),time=Math.floor(ms/60000)+':'+((ms%60000)/1000).toFixed(3).padStart(6,'0')
-html=(html.slice(0,lo)+JSON.stringify(data)+html.slice(hi)).replaceAll('Volta em análise','Volta '+lap.n+' · '+lap.incidents+'x').replace(/times=\[[^\]]+\]/,'times='+JSON.stringify(data.map(w=>{const m=Math.round(w.at(-1)[4]*1000);return Math.floor(m/60000)+':'+((m%60000)/1000).toFixed(3).padStart(6,'0')}))).replaceAll('sua melhor volta','volta selecionada').replaceAll('Você ↔','Volta selecionada ↔').replace('<title>BOX','<title>BONO').replace('BOX　/','BONO　/')
+html=require('./ghost').road(html.slice(0,lo)+JSON.stringify(data)+html.slice(hi),'Volta '+lap.n+' · '+lap.incidents+'x')
 fs.writeFileSync(out,html,{flag:'wx'})
 }}
 
