@@ -1,48 +1,69 @@
 # BONO 2.0
 
-Engenheiro de pista para iRacing. A skill orienta o Codex e os scripts processam telemetria localmente com Node.js 20 ou superior. Não há dependências npm, chamadas de API ou monitoramento em segundo plano.
+**Engenheiro de pista para iRacing, com análise local de telemetria e orientação de método para o Codex.**
 
-## Começar no WSL
+BONO lê gravações `.ibt` no seu computador usando Node.js 20 ou superior. Não depende de pacotes npm, APIs externas ou processos em segundo plano. O repositório inclui a skill do Codex, ferramentas de linha de comando e um método para interpretar os dados com cuidado.
 
-Na raiz do repositório, ajuste o caminho para a pasta do iRacing no Windows.
+## Requisitos
 
-~~~bash
+- Node.js 20 ou superior
+- Gravações de telemetria `.ibt` do iRacing
+- Codex, caso queira usar as instruções da skill
+
+## Começar
+
+Clone o repositório e defina a pasta de telemetria. No WSL, o caminho costuma ficar sob `/mnt/c/Users/...`.
+
+```bash
+git clone https://github.com/NatanRigailo/bono.git
+cd bono
 export BONO_TELEMETRY="/mnt/c/Users/SEU_USUARIO/Documents/iRacing/telemetry"
 node scripts/bono.js list
 node scripts/bono.js latest brief
 node scripts/bono.js latest history
-~~~
+```
 
-Substitua latest pelo caminho de uma gravação .ibt para escolher a sessão. O comando brief usa leitura incremental e seleciona voltas completas com tempo confirmado, sem incidentes novos, boxes, ré ou lacunas detectadas. Isso não comprova validade oficial. Consulte [o método](references/metodo.md) para interpretar os resultados.
+Substitua `latest` pelo caminho de um arquivo `.ibt` para selecionar uma gravação específica. `brief` resume voltas completas que atendem aos filtros de tempo confirmado, incidentes, boxes, ré e continuidade dos dados. A seleção é uma ferramenta de análise, não uma validação oficial do iRacing.
 
-| Comando após node scripts/bono.js | Resultado |
-|---|---|
-| latest compare "referencia.ibt" | Delta contra a melhor volta selecionada de outra sessão do mesmo piloto, carro e circuito |
-| latest detail treino.json | Dados detalhados da sessão |
-| latest setup | Ajustes registrados pelo simulador |
-| latest csv volta.csv 19 | Amostras da volta 19 |
-| latest panel painel.html 19 | Painel de Road America com base local opcional |
+## Comandos
 
-O número da volta é opcional. Use arquivos de destino novos. Para sessões longas prefira brief e detail. O painel e o CSV carregam a sessão em memória.
+Os comandos abaixo são usados depois de `node scripts/bono.js`.
 
-## Skill no Codex
+| Comando | Resultado |
+| --- | --- |
+| `list` | Lista gravações disponíveis na pasta configurada |
+| `latest brief` | Resumo das voltas selecionadas |
+| `latest history` | Histórico de voltas da sessão |
+| `latest compare "referencia.ibt"` | Compara com a melhor volta selecionada de outra sessão do mesmo piloto, carro e circuito |
+| `latest detail treino.json` | Salva detalhes da sessão em JSON |
+| `latest setup` | Mostra ajustes registrados pelo simulador |
+| `latest csv volta.csv 19` | Exporta amostras da volta indicada |
+| `latest panel painel.html 19` | Gera um painel da volta indicada |
 
-A raiz contém SKILL.md. Para uma instalação nova, disponibilize a pasta como ~/.codex/skills/bono no ambiente em que o Codex executa. O clone no WSL e uma instalação separada no Windows não sincronizam automaticamente.
+O número da volta é opcional nos comandos `csv` e `panel`. Use nomes de saída que ainda não existam. CSV e painel carregam a sessão em memória, então prefira `brief` e `detail` para sessões longas.
 
-## Dados locais
+## Skill do Codex
 
-O clone funciona sem o perfil pessoal. O painel aéreo da Ferrari 296 GT3 em Road America Full requer uma base compatível. Se já tiver a instalação pessoal do BONO no Windows, importe os dados locais uma vez no clone novo.
+O arquivo `SKILL.md` contém as instruções do BONO para uso com o Codex. Para instalar manualmente, disponibilize esta pasta como `~/.codex/skills/bono` no ambiente onde o Codex executa. Instalações separadas no WSL e no Windows não se sincronizam automaticamente.
 
-~~~bash
+## Dados locais e privacidade
+
+O clone funciona sem arquivos pessoais. Uma base local compatível habilita o painel aéreo da Ferrari 296 GT3 em Road America Full. Se você já tem uma instalação pessoal do BONO no Windows, importe os arquivos necessários para este clone:
+
+```bash
 node scripts/import-local.js "/mnt/c/Users/SEU_USUARIO/.codex/skills/bono"
-~~~
+```
 
-O comando recupera as referências, as três voltas e a foto da instalação existente. A foto é do [USGS NAIP](https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer). O mapa não determina limites de 1x. A base gerada, o perfil, os relatórios e as gravações ficam fora do Git. Revise os arquivos em stage antes de publicar. Não use git add -f para dados privados.
+O importador recupera referências, três voltas e uma imagem do USGS NAIP. A imagem não determina limites de pista. Bases importadas, perfis, relatórios e gravações ficam fora do Git. Revise o que será publicado antes de criar commits e não force a inclusão de dados privados.
+
+## Método
+
+Consulte [`references/metodo.md`](references/metodo.md) para os critérios e limites de interpretação. BONO ajuda a investigar a pilotagem com os dados disponíveis, mas a seleção de voltas não comprova validade oficial.
 
 ## Teste
 
-~~~bash
-node tests/stint.js
-~~~
+```bash
+npm test
+```
 
-O teste cria um IBT sintético temporário com três horas a 60 Hz e valida contagem, média móvel e tempo ideal. Não precisa do simulador nem dos arquivos pessoais.
+O teste gera um IBT sintético temporário e verifica contagem, média móvel e tempo ideal. Não requer iRacing nem arquivos pessoais.
